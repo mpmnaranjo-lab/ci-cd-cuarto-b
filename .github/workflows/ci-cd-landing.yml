@@ -1,0 +1,47 @@
+name: Python application landing page
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+
+    # Levanta runer
+    runs-on: ubuntu-latest
+    # Descarga e instala python
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v3
+      with:
+        python-version: "3.14"
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    #Bloque de pruebas automatizadas
+
+    - name: Construir imagen de docker
+      run: docker build -t ghcr.io/byronmoreno/ci-cd-cuarto-a:1.0.0 .
+    
+    - name: Login en GHCR
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+    - name: Subir la imagen, publicar la imagen creada 1
+      run: docker push ghcr.io/byronmoreno/ci-cd-cuarto-a:1.0.0
+
+    - name: Probrar conexion ssh
+      uses: appleboy/ssh-action@v1
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USER }}
+        password: ${{ secrets.PASSWOR_USER }}
+        port: ${{ secrets.VPS_PORT }}
+        script: |
+          echo "✅ Conexión exitosa desde GitHub Actions"
+          ls
