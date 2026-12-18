@@ -1,0 +1,38 @@
+name: Python application landing page
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+
+    # Levanta runer
+    runs-on: ubuntu-latest
+    # Descarga e instala python
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.14
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.14"
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    # Bloque de pruebas automatizadas: si fallan, no se construye ni publica la imagen
+    - name: Ejecutar pruebas con Pytest
+      run: pytest -v
+
+    - name: Construir imagen de docker
+      run: docker build -t ghcr.io/mpmnaranjo-lab/ci-cd-cuarto-b:1.0.0 .
+
+    - name: Login en GHCR
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+    - name: Subir la imagen a GHCR
+      run: docker push ghcr.io/mpmnaranjo-lab/ci-cd-cuarto-b:1.0.0
